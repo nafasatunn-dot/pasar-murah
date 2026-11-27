@@ -1,0 +1,933 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Aplikasi POS - Kasir Digital</title>
+<h6>KONTOL</h>
+<style>
+* {
+    box-sizing: border-box;
+    font-family: Arial, sans-serif;
+}
+
+body {
+    margin: 0;
+    background: #f1f5f9;
+    color: #1e293b;
+}
+
+header {
+    background: #172554;
+    color: white;
+    padding: 22px;
+    text-align: center;
+}
+
+header h1 {
+    margin: 0;
+}
+
+header p {
+    color: #bfdbfe;
+}
+
+.container {
+    max-width: 1150px;
+    margin: 25px auto;
+    padding: 15px;
+}
+
+h2 {
+    margin-top: 0;
+    color: #1e3a8a;
+}
+
+.layout {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr;
+    gap: 20px;
+}
+
+.panel {
+    background: white;
+    padding: 22px;
+    border-radius: 12px;
+    box-shadow: 0 3px 12px #00000010;
+    margin-bottom: 20px;
+}
+
+.product-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px;
+}
+
+.product {
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 15px;
+}
+
+.product h3 {
+    margin: 8px 0;
+}
+
+.product p {
+    color: #64748b;
+    margin: 6px 0;
+}
+
+.price {
+    color: #2563eb !important;
+    font-weight: bold;
+    font-size: 18px;
+}
+
+button {
+    border: none;
+    padding: 10px 13px;
+    border-radius: 6px;
+    cursor: pointer;
+    color: white;
+    font-weight: bold;
+}
+
+button:hover {
+    opacity: .85;
+}
+
+.primary {
+    background: #2563eb;
+}
+
+.success {
+    background: #16a34a;
+}
+
+.danger {
+    background: #dc2626;
+}
+
+.warning {
+    background: #d97706;
+}
+
+.secondary {
+    background: #64748b;
+}
+
+button:disabled {
+    background: #94a3b8;
+    cursor: not-allowed;
+}
+
+input {
+    width: 100%;
+    padding: 11px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    margin-top: 7px;
+}
+
+label {
+    display: block;
+    font-weight: bold;
+    margin-top: 15px;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 400px;
+}
+
+th, td {
+    padding: 11px 8px;
+    border-bottom: 1px solid #e2e8f0;
+    text-align: left;
+}
+
+th {
+    background: #eff6ff;
+    color: #1e40af;
+}
+
+.table-wrapper {
+    overflow-x: auto;
+}
+
+.qty {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.qty button {
+    padding: 5px 9px;
+}
+
+.total-box {
+    background: #eff6ff;
+    padding: 17px;
+    border-radius: 8px;
+    margin-top: 15px;
+}
+
+.total-row {
+    display: flex;
+    justify-content: space-between;
+    margin: 12px 0;
+}
+
+.grand-total {
+    font-size: 23px;
+    font-weight: bold;
+    color: #1d4ed8;
+}
+
+.payment {
+    margin-top: 18px;
+}
+
+.full {
+    width: 100%;
+    margin-top: 12px;
+}
+
+.empty {
+    text-align: center;
+    padding: 25px;
+    color: #94a3b8;
+}
+
+footer {
+    text-align: center;
+    color: #64748b;
+    padding: 20px;
+}
+
+#receipt {
+    display: none;
+}
+
+@media(max-width:800px) {
+    .layout {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media print {
+    body * {
+        visibility: hidden;
+    }
+
+    #receipt, #receipt * {
+        visibility: visible;
+    }
+
+    #receipt {
+        display: block;
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        padding: 20px;
+        color: black;
+        background: white;
+    }
+
+    #receipt table {
+        min-width: 0;
+    }
+
+    #receipt th {
+        background: white;
+        color: black;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>POINT OF SALE (POS)</h1>
+    <p>Aplikasi Kasir dan Transaksi Penjualan</p>
+</header>
+
+<div class="container">
+
+<div class="layout">
+
+    <!-- DAFTAR PRODUK -->
+    <div class="panel">
+
+        <h2>Daftar Barang</h2>
+
+        <input
+            type="text"
+            id="search"
+            placeholder="Cari nama barang..."
+            oninput="tampilkanProduk()"
+        >
+
+        <br><br>
+
+        <div class="product-grid" id="productList"></div>
+
+    </div>
+
+    <!-- KERANJANG -->
+    <div class="panel">
+
+        <h2>Keranjang Belanja</h2>
+
+        <div class="table-wrapper">
+
+            <table>
+
+                <thead>
+                    <tr>
+                        <th>Barang</th>
+                        <th>Harga</th>
+                        <th>Qty</th>
+                        <th>Subtotal</th>
+                        <th>Aksi</th>
+                    </tr>
+                </thead>
+
+                <tbody id="cartList">
+                    <tr>
+                        <td colspan="5" class="empty">
+                            Keranjang masih kosong
+                        </td>
+                    </tr>
+                </tbody>
+
+            </table>
+
+        </div>
+
+        <div class="total-box">
+
+            <div class="total-row">
+                <span>Total Item</span>
+                <strong id="totalItem">0</strong>
+            </div>
+
+            <div class="total-row">
+                <span>Subtotal</span>
+                <strong id="subtotal">Rp0</strong>
+            </div>
+
+            <div class="total-row grand-total">
+                <span>TOTAL</span>
+                <span id="total">Rp0</span>
+            </div>
+
+        </div>
+
+        <!-- PEMBAYARAN -->
+        <div class="payment">
+
+            <h2>Pembayaran</h2>
+
+            <label>Uang Dibayarkan (Rp)</label>
+
+            <input
+                type="number"
+                id="bayar"
+                min="0"
+                placeholder="Masukkan uang pembayaran"
+                oninput="hitungKembalian()"
+            >
+
+            <div class="total-box">
+
+                <div class="total-row">
+                    <span>Uang Pembayaran</span>
+                    <strong id="jumlahBayar">Rp0</strong>
+                </div>
+
+                <div class="total-row grand-total">
+                    <span>Kembalian</span>
+                    <span id="kembalian">Rp0</span>
+                </div>
+
+                <p id="statusBayar"></p>
+
+            </div>
+
+            <button class="success full"
+            onclick="prosesTransaksi()">
+                PROSES PEMBAYARAN
+            </button>
+
+            <button class="danger full"
+            onclick="kosongkanKeranjang()">
+                KOSONGKAN KERANJANG
+            </button>
+
+        </div>
+
+    </div>
+
+</div>
+
+<!-- RIWAYAT TRANSAKSI -->
+<div class="panel">
+
+    <h2>Riwayat Transaksi</h2>
+
+    <div class="table-wrapper">
+
+        <table>
+            <thead>
+                <tr>
+                    <th>No</th>
+                    <th>No. Transaksi</th>
+                    <th>Tanggal</th>
+                    <th>Total Belanja</th>
+                    <th>Pembayaran</th>
+                    <th>Kembalian</th>
+                </tr>
+            </thead>
+
+            <tbody id="riwayat">
+                <tr>
+                    <td colspan="6" class="empty">
+                        Belum ada transaksi
+                    </td>
+                </tr>
+            </tbody>
+
+        </table>
+
+    </div>
+
+</div>
+
+</div>
+
+<footer>
+    Aplikasi POS © 2026 | Sistem Kasir Digital
+</footer>
+
+<!-- STRUK PEMBELIAN -->
+<div id="receipt"></div>
+
+<script>
+
+// DATA PRODUK
+const produkAwal = [
+    {
+        id: 1,
+        nama: "Indomie Goreng",
+        harga: 3660,
+        satuan: "PCS",
+        stok: 100
+    },
+    {
+        id: 2,
+        nama: "Galon Mineral",
+        harga: 21000,
+        satuan: "GALON",
+        stok: 20
+    },
+    {
+        id: 3,
+        nama: "Air Mineral",
+        harga: 45000,
+        satuan: "DUS",
+        stok: 50
+    },
+    {
+        id: 4,
+        nama: "Mie Kuah",
+        harga: 3660,
+        satuan: "PCS",
+        stok: 80
+    }
+];
+
+// DATABASE
+let produk = JSON.parse(
+    localStorage.getItem("posProduk")
+) || produkAwal;
+
+let keranjang = [];
+
+let transaksi = JSON.parse(
+    localStorage.getItem("posTransaksi")
+) || [];
+
+let transaksiTerakhir = null;
+
+// FORMAT RUPIAH
+function rupiah(angka) {
+    return "Rp" + angka.toLocaleString("id-ID");
+}
+
+// FORMAT TEKS
+function aman(teks) {
+    return String(teks).replace(/[&<>"']/g, c => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    })[c]);
+}
+
+// SIMPAN DATA
+function simpanData() {
+    localStorage.setItem("posProduk", JSON.stringify(produk));
+    localStorage.setItem("posTransaksi", JSON.stringify(transaksi));
+}
+
+// MENAMPILKAN PRODUK
+function tampilkanProduk() {
+
+    let list = document.getElementById("productList");
+
+    let keyword = document.getElementById("search")
+    .value.toLowerCase();
+
+    list.innerHTML = "";
+
+    let hasil = produk.filter(item =>
+        item.nama.toLowerCase().includes(keyword)
+    );
+
+    hasil.forEach(item => {
+
+        list.innerHTML += `
+            <div class="product">
+
+                <h3>${aman(item.nama)}</h3>
+
+                <p>${aman(item.satuan)}</p>
+
+                <p class="price">
+                    ${rupiah(item.harga)}
+                </p>
+
+                <p>Stok: ${item.stok}</p>
+
+                <button class="primary"
+                onclick="tambahKeranjang(${item.id})"
+                ${item.stok <= 0 ? "disabled" : ""}>
+                    + Tambah
+                </button>
+
+            </div>
+        `;
+
+    });
+
+    if (hasil.length === 0) {
+        list.innerHTML = "<p>Barang tidak ditemukan.</p>";
+    }
+
+}
+
+// TAMBAH BARANG KE KERANJANG
+function tambahKeranjang(id) {
+
+    let item = produk.find(p => p.id === id);
+
+    if (!item || item.stok <= 0) {
+        alert("Stok barang habis!");
+        return;
+    }
+
+    let cart = keranjang.find(p => p.id === id);
+
+    if (cart) {
+
+        if (cart.qty >= item.stok) {
+            alert("Jumlah melebihi stok tersedia!");
+            return;
+        }
+
+        cart.qty++;
+
+    } else {
+
+        keranjang.push({
+            id: item.id,
+            nama: item.nama,
+            harga: item.harga,
+            qty: 1
+        });
+
+    }
+
+    tampilkanKeranjang();
+
+}
+
+// MENAMPILKAN KERANJANG
+function tampilkanKeranjang() {
+
+    let tabel = document.getElementById("cartList");
+
+    tabel.innerHTML = "";
+
+    keranjang.forEach((item, index) => {
+
+        tabel.innerHTML += `
+            <tr>
+
+                <td>${aman(item.nama)}</td>
+
+                <td>${rupiah(item.harga)}</td>
+
+                <td>
+                    <div class="qty">
+
+                        <button class="warning"
+                        onclick="ubahJumlah(${index}, -1)">
+                            -
+                        </button>
+
+                        ${item.qty}
+
+                        <button class="success"
+                        onclick="ubahJumlah(${index}, 1)">
+                            +
+                        </button>
+
+                    </div>
+                </td>
+
+                <td>${rupiah(item.harga * item.qty)}</td>
+
+                <td>
+                    <button class="danger"
+                    onclick="hapusItem(${index})">
+                        X
+                    </button>
+                </td>
+
+            </tr>
+        `;
+
+    });
+
+    if (keranjang.length === 0) {
+
+        tabel.innerHTML = `
+            <tr>
+                <td colspan="5" class="empty">
+                    Keranjang masih kosong
+                </td>
+            </tr>
+        `;
+
+    }
+
+    hitungTotal();
+
+}
+
+// UBAH JUMLAH BARANG
+function ubahJumlah(index, perubahan) {
+
+    let item = keranjang[index];
+
+    let dataProduk = produk.find(p => p.id === item.id);
+
+    let jumlahBaru = item.qty + perubahan;
+
+    if (jumlahBaru <= 0) {
+        hapusItem(index);
+        return;
+    }
+
+    if (jumlahBaru > dataProduk.stok) {
+        alert("Stok tidak mencukupi!");
+        return;
+    }
+
+    item.qty = jumlahBaru;
+
+    tampilkanKeranjang();
+
+}
+
+// HAPUS BARANG
+function hapusItem(index) {
+
+    keranjang.splice(index, 1);
+
+    tampilkanKeranjang();
+
+}
+
+// HITUNG TOTAL BELANJA
+function hitungTotal() {
+
+    let total = keranjang.reduce(
+        (jumlah, item) =>
+        jumlah + item.harga * item.qty, 0
+    );
+
+    let jumlahItem = keranjang.reduce(
+        (jumlah, item) => jumlah + item.qty, 0
+    );
+
+    document.getElementById("totalItem").innerText =
+        jumlahItem;
+
+    document.getElementById("subtotal").innerText =
+        rupiah(total);
+
+    document.getElementById("total").innerText =
+        rupiah(total);
+
+    hitungKembalian();
+
+    return total;
+
+}
+
+// HITUNG UANG KEMBALIAN
+function hitungKembalian() {
+
+    let total = keranjang.reduce(
+        (jumlah, item) =>
+        jumlah + item.harga * item.qty, 0
+    );
+
+    let bayar = Number(
+        document.getElementById("bayar").value
+    ) || 0;
+
+    let kembali = bayar - total;
+
+    document.getElementById("jumlahBayar").innerText =
+        rupiah(bayar);
+
+    document.getElementById("kembalian").innerText =
+        rupiah(Math.max(0, kembali));
+
+    let status = document.getElementById("statusBayar");
+
+    if (total === 0) {
+        status.innerText = "";
+    } else if (bayar < total) {
+        status.innerText =
+            "Uang pembayaran masih kurang " +
+            rupiah(total - bayar);
+        status.style.color = "#dc2626";
+    } else {
+        status.innerText = "Pembayaran mencukupi";
+        status.style.color = "#16a34a";
+    }
+
+}
+
+// KOSONGKAN KERANJANG
+function kosongkanKeranjang() {
+
+    if (keranjang.length === 0) {
+        alert("Keranjang sudah kosong!");
+        return;
+    }
+
+    if (confirm("Kosongkan seluruh keranjang belanja?")) {
+
+        keranjang = [];
+
+        document.getElementById("bayar").value = "";
+
+        tampilkanKeranjang();
+
+    }
+
+}
+
+// PROSES TRANSAKSI
+function prosesTransaksi() {
+
+    if (keranjang.length === 0) {
+        alert("Silakan pilih barang terlebih dahulu!");
+        return;
+    }
+
+    let total = hitungTotal();
+
+    let bayar = Number(
+        document.getElementById("bayar").value
+    );
+
+    if (!Number.isSafeInteger(bayar) || bayar < total) {
+        alert("Pembayaran tidak mencukupi!");
+        return;
+    }
+
+    // CEK STOK SEKALI LAGI
+    for (let item of keranjang) {
+
+        let p = produk.find(x => x.id === item.id);
+
+        if (!p || p.stok < item.qty) {
+            alert("Stok " + item.nama + " tidak mencukupi!");
+            return;
+        }
+
+    }
+
+    let sekarang = new Date();
+
+    let dataTransaksi = {
+        nomor: "TRX-" + Date.now(),
+        tanggal: sekarang.toLocaleString("id-ID"),
+        items: keranjang.map(item => ({...item})),
+        total: total,
+        bayar: bayar,
+        kembalian: bayar - total
+    };
+
+    // KURANGI STOK
+    keranjang.forEach(item => {
+
+        let p = produk.find(x => x.id === item.id);
+
+        p.stok -= item.qty;
+
+    });
+
+    transaksi.push(dataTransaksi);
+
+    transaksiTerakhir = dataTransaksi;
+
+    simpanData();
+
+    tampilkanRiwayat();
+    tampilkanProduk();
+
+    buatStruk(dataTransaksi);
+
+    keranjang = [];
+
+    document.getElementById("bayar").value = "";
+
+    tampilkanKeranjang();
+
+    alert("Transaksi berhasil! Struk siap dicetak.");
+
+}
+
+// MEMBUAT STRUK
+function buatStruk(data) {
+
+    let isi = `
+        <div style="font-family:monospace;max-width:350px;margin:auto">
+
+            <center>
+                <h2>TOKO INVENTORY</h2>
+                <p>STRUK PEMBELIAN</p>
+            </center>
+
+            <hr>
+
+            <p>No: ${aman(data.nomor)}</p>
+            <p>Tanggal: ${aman(data.tanggal)}</p>
+
+            <hr>
+
+            <table style="width:100%;font-size:12px">
+
+                <tr>
+                    <th>Barang</th>
+                    <th>Qty</th>
+                    <th>Total</th>
+                </tr>
+
+                ${data.items.map(item => `
+                    <tr>
+                        <td>${aman(item.nama)}</td>
+                        <td>${item.qty}</td>
+                        <td>${rupiah(item.harga * item.qty)}</td>
+                    </tr>
+                `).join("")}
+
+            </table>
+
+            <hr>
+
+            <p>Total: ${rupiah(data.total)}</p>
+            <p>Bayar: ${rupiah(data.bayar)}</p>
+            <p>Kembali: ${rupiah(data.kembalian)}</p>
+
+            <hr>
+
+            <center>
+                <p>Terima kasih telah berbelanja!</p>
+                <p>Selamat berbelanja kembali</p>
+            </center>
+
+            <br>
+
+            <button onclick="window.print()"
+            style="width:100%;background:#2563eb;color:white;padding:10px">
+                CETAK STRUK
+            </button>
+
+        </div>
+    `;
+
+    document.getElementById("receipt").innerHTML = isi;
+
+}
+
+// RIWAYAT TRANSAKSI
+function tampilkanRiwayat() {
+
+    let tabel = document.getElementById("riwayat");
+
+    tabel.innerHTML = "";
+
+    if (transaksi.length === 0) {
+
+        tabel.innerHTML = `
+            <tr>
+                <td colspan="6" class="empty">
+                    Belum ada transaksi
+                </td>
+            </tr>
+        `;
+
+        return;
+    }
+
+    transaksi.forEach((item, index) => {
+
+        tabel.innerHTML += `
+            <tr>
+                <td>${index + 1}</td>
+                <td>${aman(item.nomor)}</td>
+                <td>${aman(item.tanggal)}</td>
+                <td>${rupiah(item.total)}</td>
+                <td>${rupiah(item.bayar)}</td>
+                <td>${rupiah(item.kembalian)}</td>
+            </tr>
+        `;
+
+    });
+
+}
+
+// LOAD APLIKASI
+tampilkanProduk();
+tampilkanKeranjang();
+tampilkanRiwayat();
+
+</script>
+
+</body>
+</html>
